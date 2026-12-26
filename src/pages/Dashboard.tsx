@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import {
   Users,
   CheckCircle,
@@ -14,53 +14,40 @@ import {
   Plus
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { apiGet } from '../lib/api';
+import { useResource } from '../lib/useResource';
+import { admissionsApi, attendanceApi, feesApi, studentsApi, teachersApi } from '../lib/data';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  // All figures are derived from live API data; null = not loaded / no data.
-  const [stats, setStats] = useState<{
-    totalStudents: number | null;
-    attendanceToday: number | null;
-    activeTeachers: number | null;
-    pendingFees: number | null;
-    pendingCount: number | null;
-    onlineAdmissions: number | null;
-  }>({ totalStudents: null, attendanceToday: null, activeTeachers: null, pendingFees: null, pendingCount: null, onlineAdmissions: null });
-  const [recentAdmissions, setRecentAdmissions] = useState<{ applicant_name: string; grade_applying: string; submitted_date?: string }[]>([]);
+  const today = new Date().toISOString().split('T')[0];
+  const studentsRes = useResource('students', studentsApi.list);
+  const teachersRes = useResource('teachers', teachersApi.list);
+  const feesRes = useResource('fees', feesApi.list);
+  const admissionsRes = useResource('admissions', admissionsApi.list);
+  const attendanceRes = useResource('attendance:' + today, () => attendanceApi.list(today));
 
-  useEffect(() => {
-    const today = new Date().toISOString().split('T')[0];
-    Promise.allSettled([
-      apiGet<unknown[]>('/api/students'),
-      apiGet<unknown[]>('/api/teachers'),
-      apiGet<{ total_amount: number; paid_amount: number; status: string }[]>('/api/fees'),
-      apiGet<{ applicant_name: string; grade_applying: string; submitted_date?: string }[]>('/api/admissions'),
-      apiGet<{ status: string }[]>(`/api/attendance?date=${today}`),
-    ]).then(([students, teachers, fees, admissions, attendance]) => {
-      setStats(prev => {
-        const next = { ...prev };
-        if (students.status === 'fulfilled' && Array.isArray(students.value)) next.totalStudents = students.value.length;
-        if (teachers.status === 'fulfilled' && Array.isArray(teachers.value)) next.activeTeachers = teachers.value.length;
-        if (fees.status === 'fulfilled' && Array.isArray(fees.value)) {
-          const pending = fees.value.filter(f => f.status !== 'Paid');
-          next.pendingCount = pending.length;
-          next.pendingFees = pending.reduce((sum, f) => sum + Math.max(0, (Number(f.total_amount) || 0) - (Number(f.paid_amount) || 0)), 0);
-        }
-        if (admissions.status === 'fulfilled' && Array.isArray(admissions.value)) {
-          next.onlineAdmissions = admissions.value.length;
-          setRecentAdmissions([...admissions.value].slice(-3).reverse());
-        }
-        if (attendance.status === 'fulfilled' && Array.isArray(attendance.value) && attendance.value.length > 0) {
-          const marked = attendance.value.filter(a => a.status !== 'leave').length;
-          const present = attendance.value.filter(a => a.status === 'present' || a.status === 'late').length;
-          next.attendanceToday = marked ? Math.round((present / marked) * 1000) / 10 : null;
-        }
-        return next;
-      });
-    }).finally(() => setLoading(false));
-  }, []);
+  const loading = studentsRes.loading || teachersRes.loading || feesRes.loading || admissionsRes.loading || attendanceRes.loading;
+
+  const stats = useMemo(() => {
+    const fees = feesRes.data ?? [];
+    const pending = fees.filter(f => f.status !== 'Paid');
+    const att = attendanceRes.data ?? [];
+    const marked = att.filter(a => a.status !== 'leave').length;
+    const present = att.filter(a => a.status === 'present' || a.status === 'late').length;
+    return {
+      totalStudents: studentsRes.data ? studentsRes.data.length : null,
+      attendanceToday: marked ? Math.round((present / marked) * 1000) / 10 : null,
+      activeTeachers: teachersRes.data ? teachersRes.data.length : null,
+      pendingFees: feesRes.data ? pending.reduce((sum, f) => sum + Math.max(0, (Number(f.total_amount) || 0) - (Number(f.paid_amount) || 0)), 0) : null,
+      pendingCount: feesRes.data ? pending.length : null,
+      onlineAdmissions: admissionsRes.data ? admissionsRes.data.length : null,
+    };
+  }, [studentsRes.data, teachersRes.data, feesRes.data, admissionsRes.data, attendanceRes.data]);
+
+  const recentAdmissions = useMemo(
+    () => [...(admissionsRes.data ?? [])].slice(-3).reverse(),
+    [admissionsRes.data],
+  );
 
   return (
     <div className="space-y-6">

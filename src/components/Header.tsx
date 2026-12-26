@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Globe, Layout, LogOut, ShieldCheck, Zap } from 'lucide-react';
+import { Search, Globe, Layout, LogOut, Menu, ShieldCheck, Zap } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import supabase from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 interface HeaderProps {
   breadcrumbGroup: string;
   breadcrumbCurrent: string;
+  onOpenSidebar?: () => void;
   onOpenSearch: () => void;
   campus: string;
   setCampus: (c: string) => void;
@@ -15,6 +16,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   breadcrumbGroup,
   breadcrumbCurrent,
+  onOpenSidebar,
   onOpenSearch,
   campus,
   setCampus,
@@ -30,6 +32,14 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="h-16 sticky top-0 z-40 px-4 md:px-6 bg-white/90 backdrop-blur-md border-b border-slate-200 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3 min-w-0">
+        {/* Mobile sidebar trigger — sidebar is off-canvas below lg */}
+        <button
+          onClick={onOpenSidebar}
+          aria-label="Open navigation menu"
+          className="lg:hidden h-9 w-9 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition flex-shrink-0"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
         <div className="text-xs text-slate-500 hidden sm:block">
           Workspace / <span className="text-slate-700 font-medium">{breadcrumbGroup}</span>
         </div>
@@ -91,6 +101,7 @@ export const Header: React.FC<HeaderProps> = ({
         {user && (
           <button
             onClick={handleSignOut}
+            aria-label="Sign out"
             className="h-9 px-2 rounded-lg border border-slate-200 text-slate-600 hover:text-red-600 hover:bg-red-50 transition text-xs flex items-center gap-1"
             title="Sign out"
           >

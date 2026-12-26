@@ -1,5 +1,5 @@
 import supabase from './db-client.js';
-import { setCors, requireAuth, pick, badRequest, handleError } from './_auth.js';
+import { setCors, requireAuth, pick, parsePaging, badRequest, handleError } from './_auth.js';
 
 const FIELDS = ['applicant_name', 'grade_applying', 'guardian_name', 'phone', 'email', 'address', 'stage', 'submitted_date', 'notes'];
 
@@ -9,7 +9,10 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       // Reading applications (PII) requires a signed-in staff account.
       if (!(await requireAuth(req, res))) return;
-      const { data, error } = await supabase.from('admissions').select('*').order('id', { ascending: true });
+      let query = supabase.from('admissions').select('*').order('id', { ascending: true });
+      const paging = parsePaging(req);
+      if (paging) query = query.range(paging.from, paging.to);
+      const { data, error } = await query;
       if (error) throw error;
       return res.status(200).json(data || []);
     }

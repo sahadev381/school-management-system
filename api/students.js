@@ -1,5 +1,5 @@
 import supabase from './db-client.js';
-import { setCors, requireAuth, pick, badRequest, handleError } from './_auth.js';
+import { setCors, requireAuth, pick, parsePaging, badRequest, handleError } from './_auth.js';
 
 const FIELDS = ['student_id', 'name', 'class_name', 'section', 'roll_no', 'guardian', 'phone', 'blood_group', 'status', 'address', 'attendance_rate', 'admitted_date', 'avatar_color'];
 
@@ -8,7 +8,10 @@ export default async function handler(req, res) {
   if (!(await requireAuth(req, res))) return;
   try {
     if (req.method === 'GET') {
-      const { data, error } = await supabase.from('students').select('*').order('id', { ascending: true });
+      let query = supabase.from('students').select('*').order('id', { ascending: true });
+      const paging = parsePaging(req);
+      if (paging) query = query.range(paging.from, paging.to);
+      const { data, error } = await query;
       if (error) throw error;
       return res.status(200).json(data || []);
     }

@@ -1,20 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BookOpen, Bus, Home, Database } from 'lucide-react';
 import { Book } from '../../types';
-import { apiGet } from '../../lib/api';
+import { booksApi } from '../../lib/data';
+import { useResource } from '../../lib/useResource';
 
 export const OperationsManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'library';
 
-  const [books, setBooks] = useState<Book[]>([]);
-
-  useEffect(() => {
-    apiGet<Book[]>('/api/books')
-      .then(data => setBooks(Array.isArray(data) ? data : []))
-      .catch(err => console.log('Book fetch fallback:', err));
-  }, []);
+  const booksRes = useResource('books', booksApi.list);
+  const books: Book[] = booksRes.data ?? [];
 
   return (
     <div className="space-y-6">

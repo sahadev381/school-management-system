@@ -37,6 +37,20 @@ export function pick(body, fields) {
   return out;
 }
 
+// Optional ?limit&offset paging for list endpoints. Returns null when
+// neither param is present, preserving the legacy full-list behaviour
+// existing pages depend on; when present, limit clamps to 1..500.
+export function parsePaging(req) {
+  const q = req.query || {};
+  if (q.limit === undefined && q.offset === undefined) return null;
+  let limit = parseInt(q.limit, 10);
+  if (!Number.isFinite(limit)) limit = 100;
+  limit = Math.min(500, Math.max(1, limit));
+  let offset = parseInt(q.offset, 10);
+  if (!Number.isFinite(offset) || offset < 0) offset = 0;
+  return { from: offset, to: offset + limit - 1 };
+}
+
 export function badRequest(res, message) {
   return res.status(400).json({ error: message });
 }

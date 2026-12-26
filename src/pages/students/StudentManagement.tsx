@@ -1,16 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Plus, Filter, UserCheck, ShieldCheck, Edit, Trash2, Database, AlertCircle } from 'lucide-react';
 import { Student, AdmissionApplication } from '../../types';
-import { apiGet, apiPost, apiDelete } from '../../lib/api';
+import { admissionsApi, studentsApi } from '../../lib/data';
+import { invalidate, useResource } from '../../lib/useResource';
 
 export const StudentManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'directory';
 
-  const [students, setStudents] = useState<Student[]>([]);
-  const [admissions, setAdmissions] = useState<AdmissionApplication[]>([]);
-  const [loading, setLoading] = useState(true);
+  const studentsRes = useResource('students', studentsApi.list);
+  const admissionsRes = useResource('admissions', admissionsApi.list);
+  const students = studentsRes.data ?? [];
+  const admissions = admissionsRes.data ?? [];
+  const loading = studentsRes.loading;
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClass, setSelectedClass] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
@@ -27,37 +30,12 @@ export const StudentManagement: React.FC = () => {
     address: 'Kathmandu'
   });
 
-  const fetchStudents = async () => {
-    try {
-      const data = await apiGet<Student[]>('/api/students');
-      setStudents(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.log('Using local fallback for students:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchAdmissions = async () => {
-    try {
-      const data = await apiGet<AdmissionApplication[]>('/api/admissions');
-      setAdmissions(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.log('Using local fallback for admissions:', err);
-    }
-  };
-
-  useEffect(() => {
-    fetchStudents();
-    fetchAdmissions();
-  }, []);
-
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStudent.name || !newStudent.roll_no) return;
 
     try {
-      await apiPost('/api/students', {
+      await studentsApi.create({
         ...newStudent,
         student_id: `STU${Math.floor(100 + Math.random() * 900)}`,
         status: 'Active',
@@ -65,7 +43,8 @@ export const StudentManagement: React.FC = () => {
         section: 'A'
       });
 
-      fetchStudents();
+      invalidate('students');
+      studentsRes.refetch();
       setIsAddModalOpen(false);
       setNewStudent({ name: '', class_name: '10-A', roll_no: '', guardian: '', phone: '', blood_group: 'O+', address: 'Kathmandu' });
     } catch (err) {
@@ -76,8 +55,9 @@ export const StudentManagement: React.FC = () => {
   const handleDeleteStudent = async (id: string) => {
     if (!confirm('Are you sure you want to delete this student record?')) return;
     try {
-      await apiDelete('/api/students', { id });
-      fetchStudents();
+      await studentsApi.remove(id);
+      invalidate('students');
+      studentsRes.refetch();
     } catch (err) {
       alert('Failed to delete student record');
     }
@@ -94,6 +74,12 @@ export const StudentManagement: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {(studentsRes.error || admissionsRes.error) && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800 font-semibold">
+          Failed to load data: {(studentsRes.error || admissionsRes.error)?.message}
+          <button onClick={() => { studentsRes.refetch(); admissionsRes.refetch(); }} className="ml-3 underline font-bold">Retry</button>
+        </div>
+      )}
       {/* Header & Sub-tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>

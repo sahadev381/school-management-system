@@ -1,20 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ShieldCheck, Database, Download, Upload, RefreshCw, UserCheck } from 'lucide-react';
 import { Teacher } from '../../types';
-import { apiGet } from '../../lib/api';
+import { teachersApi } from '../../lib/data';
+import { useResource } from '../../lib/useResource';
 
 export const SystemManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'staff';
 
-  const [teachers, setTeachers] = useState<Teacher[]>([]);
-
-  useEffect(() => {
-    apiGet<Teacher[]>('/api/teachers')
-      .then(data => setTeachers(Array.isArray(data) ? data : []))
-      .catch(err => console.log('Teacher fetch fallback:', err));
-  }, []);
+  const teachersRes = useResource('teachers', teachersApi.list);
+  const teachers: Teacher[] = teachersRes.data ?? [];
 
   const handleExportBackup = () => {
     const backupData = JSON.stringify({ backup_date: new Date().toISOString(), system: 'EduManager Pro' }, null, 2);

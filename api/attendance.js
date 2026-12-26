@@ -1,5 +1,5 @@
 import supabase from './db-client.js';
-import { setCors, requireAuth, pick, badRequest, handleError } from './_auth.js';
+import { setCors, requireAuth, pick, parsePaging, badRequest, handleError } from './_auth.js';
 
 const FIELDS = ['date', 'student_id', 'status', 'remark', 'period'];
 const STATUSES = ['present', 'absent', 'late', 'leave'];
@@ -20,6 +20,8 @@ export default async function handler(req, res) {
         if (!ids.length) return res.status(200).json([]);
         query = query.in('student_id', ids);
       }
+      const paging = parsePaging(req);
+      if (paging) query = query.range(paging.from, paging.to);
       const { data, error } = await query;
       if (error) throw error;
       return res.status(200).json(data || []);

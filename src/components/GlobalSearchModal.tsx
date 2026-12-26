@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Search, X, CheckCircle, ExternalLink, Database, Cpu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -75,6 +75,13 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const filtered = all50Features.filter(f =>
@@ -93,12 +100,13 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-start justify-center p-4 pt-16">
-      <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[85vh]">
+      <div role="dialog" aria-modal="true" aria-label="Search system features" className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[85vh]">
         {/* Search Input Bar */}
         <div className="p-4 border-b border-slate-200 flex items-center gap-3 bg-slate-50">
           <Search className="w-5 h-5 text-emerald-600" />
           <input
             type="text"
+            aria-label="Search system features"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search all 50 system features (e.g. Attendance, QR, Fee Bills, ID Cards, Website Builder)..."
@@ -107,6 +115,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
           />
           <button
             onClick={onClose}
+            aria-label="Close search"
             className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 transition"
           >
             <X className="w-5 h-5" />

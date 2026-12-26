@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Globe, Phone, Mail, MapPin, CheckCircle, ArrowRight, UserPlus, Sparkles, Award } from 'lucide-react';
 import { WebsiteConfig } from '../../types';
-import { apiGet, apiPost } from '../../lib/api';
+import { admissionsApi, websiteApi } from '../../lib/data';
 import { DEFAULT_WEBSITE_CONFIG } from '../../lib/websiteDefaults';
 
 export const SchoolWebsite: React.FC = () => {
@@ -22,7 +22,7 @@ export const SchoolWebsite: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    apiGet<WebsiteConfig>('/api/website')
+    websiteApi.get()
       .then(data => {
         if (data && data.school_name) setConfig(data);
       })
@@ -32,7 +32,7 @@ export const SchoolWebsite: React.FC = () => {
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await apiPost('/api/admissions', {
+      await admissionsApi.create({
         ...form,
         submitted_date: new Date().toISOString().split('T')[0]
       });

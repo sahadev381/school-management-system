@@ -1,30 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DollarSign, FileText, CheckCircle, AlertCircle, Database } from 'lucide-react';
 import { FeeBill } from '../../types';
-import { apiGet } from '../../lib/api';
+import { feesApi } from '../../lib/data';
+import { useResource } from '../../lib/useResource';
 
 export const FinanceManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'fees';
 
-  const [fees, setFees] = useState<FeeBill[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchFees = async () => {
-    try {
-      const data = await apiGet<FeeBill[]>('/api/fees');
-      setFees(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.log('Using local fallback for fees:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchFees();
-  }, []);
+  const feesRes = useResource('fees', feesApi.list);
+  const fees: FeeBill[] = feesRes.data ?? [];
+  const loading = feesRes.loading;
 
   return (
     <div className="space-y-6">

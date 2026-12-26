@@ -1,15 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { QrCode, Camera, CheckCircle, Clock, AlertCircle, Database, Calendar } from 'lucide-react';
-import { Student } from '../../types';
-import { apiGet, apiPost } from '../../lib/api';
+import { attendanceApi, studentsApi } from '../../lib/data';
+import { invalidate, useResource } from '../../lib/useResource';
 
 export const AttendanceManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'daily';
 
-  const [students, setStudents] = useState<Student[]>([]);
-  const [attendance, setAttendance] = useState<Record<string, 'present' | 'absent' | 'late' | 'leave'>>({});
+  const studentsRes = useResource('students', studentsApi.list);
+  const students = studentsRes.data ?? [];
+  const [attendanceOverrides, setAttendance] = useState<Record<string, 'present' | 'absent' | 'late' | 'leave'>>({});
   const [selectedClass, setSelectedClass] = useState('10-A');
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
 
@@ -18,25 +19,13 @@ export const AttendanceManagement: React.FC = () => {
   const [scanResult, setScanResult] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const fetchStudents = async () => {
-    try {
-      const data = await apiGet<Student[]>('/api/students');
-      if (Array.isArray(data)) {
-        setStudents(data);
-        const initAtt: Record<string, 'present' | 'absent' | 'late' | 'leave'> = {};
-        data.forEach((s: Student) => {
-          initAtt[s.id] = 'present';
-        });
-        setAttendance(initAtt);
-      }
-    } catch (err) {
-      console.log('Local fallback for attendance:', err);
-    }
-  };
-
-  useEffect(() => {
-    fetchStudents();
-  }, []);
+  // Effective attendance: everyone defaults to 'present', user choices
+  // (overrides) win. Derived during render — no effect/state sync needed.
+  const attendance = useMemo(() => {
+    const base: Record<string, 'present' | 'absent' | 'late' | 'leave'> = {};
+    for (const s of studentsRes.data ?? []) base[s.id] = 'present';
+    return { ...base, ...attendanceOverrides };
+  }, [studentsRes.data, attendanceOverrides]);
 
   const handleStatusChange = (studentId: string, status: 'present' | 'absent' | 'late' | 'leave') => {
     setAttendance(prev => ({ ...prev, [studentId]: status }));
@@ -51,7 +40,8 @@ export const AttendanceManagement: React.FC = () => {
         period: 'Morning'
       }));
 
-      await apiPost('/api/attendance', { records });
+      await attendanceApi.save(records);
+      invalidate('attendance:' + selectedDate);
 
       alert('Attendance saved successfully to Supabase DB!');
     } catch (err) {

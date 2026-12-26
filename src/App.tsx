@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -9,20 +9,22 @@ import { DemoBanner } from './components/DemoBanner';
 import { handleGoogleRedirect } from './lib/googleAuth';
 import { breadcrumbFor, navItemFor } from './lib/navigation';
 
-// Pages
+// Pages — public paths stay eager (first paint); the protected admin
+// workspace loads lazily per route so /login and /website visitors
+// don't download the whole suite.
 import { AuthPage } from './pages/AuthPage';
-import { DashboardPage } from './pages/Dashboard';
-import { StudentManagement } from './pages/students/StudentManagement';
-import { AttendanceManagement } from './pages/attendance/AttendanceManagement';
-import { AcademicsManagement } from './pages/academics/AcademicsManagement';
-import { ExamsManagement } from './pages/exams/ExamsManagement';
-import { FinanceManagement } from './pages/finance/FinanceManagement';
-import { OperationsManagement } from './pages/operations/OperationsManagement';
-import { CommunicationManagement } from './pages/communication/CommunicationManagement';
-import { RecordsManagement } from './pages/records/RecordsManagement';
-import { SystemManagement } from './pages/system/SystemManagement';
 import { SchoolWebsite } from './pages/website/SchoolWebsite';
-import { VisualWebsiteBuilder } from './pages/website/VisualWebsiteBuilder';
+const DashboardPage = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.DashboardPage })));
+const StudentManagement = lazy(() => import('./pages/students/StudentManagement').then(m => ({ default: m.StudentManagement })));
+const AttendanceManagement = lazy(() => import('./pages/attendance/AttendanceManagement').then(m => ({ default: m.AttendanceManagement })));
+const AcademicsManagement = lazy(() => import('./pages/academics/AcademicsManagement').then(m => ({ default: m.AcademicsManagement })));
+const ExamsManagement = lazy(() => import('./pages/exams/ExamsManagement').then(m => ({ default: m.ExamsManagement })));
+const FinanceManagement = lazy(() => import('./pages/finance/FinanceManagement').then(m => ({ default: m.FinanceManagement })));
+const OperationsManagement = lazy(() => import('./pages/operations/OperationsManagement').then(m => ({ default: m.OperationsManagement })));
+const CommunicationManagement = lazy(() => import('./pages/communication/CommunicationManagement').then(m => ({ default: m.CommunicationManagement })));
+const RecordsManagement = lazy(() => import('./pages/records/RecordsManagement').then(m => ({ default: m.RecordsManagement })));
+const SystemManagement = lazy(() => import('./pages/system/SystemManagement').then(m => ({ default: m.SystemManagement })));
+const VisualWebsiteBuilder = lazy(() => import('./pages/website/VisualWebsiteBuilder').then(m => ({ default: m.VisualWebsiteBuilder })));
 
 handleGoogleRedirect();
 
@@ -59,6 +61,7 @@ function MainLayout({ children }: { children: React.ReactNode }) {
         <Header
           breadcrumbGroup={groupName}
           breadcrumbCurrent={currentName}
+          onOpenSidebar={() => setSidebarOpen(true)}
           onOpenSearch={() => setSearchOpen(true)}
           campus={campus}
           setCampus={setCampus}
@@ -87,6 +90,7 @@ export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-slate-100 text-sm font-semibold text-slate-500">Loading…</div>}>
         <Routes>
           <Route path="/login" element={<AuthPage />} />
           <Route path="/website" element={<SchoolWebsite />} />
@@ -183,6 +187,7 @@ export function App() {
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );
