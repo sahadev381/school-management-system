@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Layout, Save, CheckCircle, Eye, RefreshCw, Database, Palette, Image as ImageIcon } from 'lucide-react';
 import { WebsiteConfig } from '../../types';
+import { apiGet, apiPost } from '../../lib/api';
 
 export const VisualWebsiteBuilder: React.FC = () => {
   const navigate = useNavigate();
@@ -32,8 +33,7 @@ export const VisualWebsiteBuilder: React.FC = () => {
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   useEffect(() => {
-    fetch('/api/website')
-      .then(res => res.json())
+    apiGet<WebsiteConfig>('/api/website')
       .then(data => {
         if (data && data.school_name) setConfig(data);
       })
@@ -43,11 +43,7 @@ export const VisualWebsiteBuilder: React.FC = () => {
   const handleSaveToDB = async () => {
     setSaving(true);
     try {
-      await fetch('/api/website', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(config)
-      });
+      await apiPost('/api/website', config);
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
     } catch (err) {

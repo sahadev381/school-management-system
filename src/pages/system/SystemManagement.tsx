@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ShieldCheck, Database, Download, Upload, RefreshCw, UserCheck } from 'lucide-react';
 import { Teacher } from '../../types';
+import { apiGet } from '../../lib/api';
 
 export const SystemManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -10,9 +11,8 @@ export const SystemManagement: React.FC = () => {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
 
   useEffect(() => {
-    fetch('/api/teachers')
-      .then(res => res.json())
-      .then(data => setTeachers(data))
+    apiGet<Teacher[]>('/api/teachers')
+      .then(data => setTeachers(Array.isArray(data) ? data : []))
       .catch(err => console.log('Teacher fetch fallback:', err));
   }, []);
 

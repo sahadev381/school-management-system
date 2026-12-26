@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DollarSign, FileText, CheckCircle, AlertCircle, Database } from 'lucide-react';
 import { FeeBill } from '../../types';
+import { apiGet } from '../../lib/api';
 
 export const FinanceManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -12,11 +13,8 @@ export const FinanceManagement: React.FC = () => {
 
   const fetchFees = async () => {
     try {
-      const res = await fetch('/api/fees');
-      if (res.ok) {
-        const data = await res.json();
-        setFees(data);
-      }
+      const data = await apiGet<FeeBill[]>('/api/fees');
+      setFees(Array.isArray(data) ? data : []);
     } catch (err) {
       console.log('Using local fallback for fees:', err);
     } finally {

@@ -14,6 +14,7 @@ import {
   Plus
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { apiGet } from '../lib/api';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -27,9 +28,7 @@ export const DashboardPage: React.FC = () => {
   });
 
   useEffect(() => {
-    // Simulated fetch from API route /api/students
-    fetch('/api/students')
-      .then(res => res.json())
+    apiGet<unknown[]>('/api/students')
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
           setStats(prev => ({ ...prev, totalStudents: data.length }));

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Globe, Phone, Mail, MapPin, CheckCircle, ArrowRight, UserPlus, Sparkles, Award } from 'lucide-react';
 import { WebsiteConfig } from '../../types';
+import { apiGet, apiPost } from '../../lib/api';
 
 export const SchoolWebsite: React.FC = () => {
   const navigate = useNavigate();
@@ -44,8 +45,7 @@ export const SchoolWebsite: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    fetch('/api/website')
-      .then(res => res.json())
+    apiGet<WebsiteConfig>('/api/website')
       .then(data => {
         if (data && data.school_name) setConfig(data);
       })
@@ -55,15 +55,9 @@ export const SchoolWebsite: React.FC = () => {
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await fetch('/api/admissions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...form,
-          id: `ADM${Math.floor(1000 + Math.random() * 9000)}`,
-          stage: 'Applied',
-          submitted_date: new Date().toISOString().split('T')[0]
-        })
+      await apiPost('/api/admissions', {
+        ...form,
+        submitted_date: new Date().toISOString().split('T')[0]
       });
       setSubmitted(true);
       setTimeout(() => {

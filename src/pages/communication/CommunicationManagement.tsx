@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MessageSquare, Bell, Calendar, UserCheck, Send, Database } from 'lucide-react';
 import { Notice } from '../../types';
+import { apiGet } from '../../lib/api';
 
 export const CommunicationManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -10,9 +11,8 @@ export const CommunicationManagement: React.FC = () => {
   const [notices, setNotices] = useState<Notice[]>([]);
 
   useEffect(() => {
-    fetch('/api/notices')
-      .then(res => res.json())
-      .then(data => setNotices(data))
+    apiGet<Notice[]>('/api/notices')
+      .then(data => setNotices(Array.isArray(data) ? data : []))
       .catch(err => console.log('Notices fetch fallback:', err));
   }, []);
 

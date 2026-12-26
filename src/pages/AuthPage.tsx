@@ -6,8 +6,8 @@ import { signInWithGoogle } from '../lib/googleAuth';
 
 export const AuthPage: React.FC = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@edumanager.np');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -19,13 +19,12 @@ export const AuthPage: React.FC = () => {
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        // Fallback for demo instant login if user not pre-created yet
-        navigate('/dashboard');
-      } else {
-        navigate('/dashboard');
+        setErrorMsg(error.message || 'Sign-in failed. Check your email and password.');
+        return;
       }
-    } catch (err: any) {
       navigate('/dashboard');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Sign-in failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -93,7 +92,7 @@ export const AuthPage: React.FC = () => {
         </button>
 
         <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] text-center font-bold">
-          Demo Account Credentials: admin@edumanager.np / password123
+          Use your school-issued staff account. Contact your administrator if you don't have one.
         </div>
       </div>
     </div>

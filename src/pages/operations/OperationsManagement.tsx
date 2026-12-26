@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BookOpen, Bus, Home, Database } from 'lucide-react';
 import { Book } from '../../types';
+import { apiGet } from '../../lib/api';
 
 export const OperationsManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -10,9 +11,8 @@ export const OperationsManagement: React.FC = () => {
   const [books, setBooks] = useState<Book[]>([]);
 
   useEffect(() => {
-    fetch('/api/books')
-      .then(res => res.json())
-      .then(data => setBooks(data))
+    apiGet<Book[]>('/api/books')
+      .then(data => setBooks(Array.isArray(data) ? data : []))
       .catch(err => console.log('Book fetch fallback:', err));
   }, []);
 

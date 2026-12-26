@@ -1,35 +1,30 @@
 import supabase from './db-client.js';
+import { setCors, requireAuth, pick, badRequest, handleError } from './_auth.js';
+
+const FIELDS = ['applicant_name', 'grade_applying', 'guardian_name', 'phone', 'email', 'address', 'stage', 'submitted_date', 'notes'];
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(204).end();
-
+  if (setCors(req, res)) return;
   try {
     if (req.method === 'GET') {
-      const { data, error } = await supabase
-        .from('admissions')
-        .select('*')
-        .order('id', { ascending: true });
+      // Reading applications (PII) requires a signed-in staff account.
+      if (!(await requireAuth(req, res))) return;
+      const { data, error } = await supabase.from('admissions').select('*').order('id', { ascending: true });
       if (error) throw error;
       return res.status(200).json(data || []);
     }
-
     if (req.method === 'POST') {
-      const admData = req.body;
-      const { data, error } = await supabase
-        .from('admissions')
-        .insert(admData)
-        .select()
-        .single();
+      // Public admission form on /website — no auth, but fields are allowlisted
+      // (client-supplied id/stage overrides are stripped server-side below).
+      const admData = pick(req.body, FIELDS);
+      if (!admData.applicant_name) return badRequest(res, 'applicant_name is required');
+      admData.stage = 'Applied';
+      const { data, error } = await supabase.from('admissions').insert(admData).select().single();
       if (error) throw error;
       return res.status(201).json(data);
     }
-
-    res.status(405).json({ error: 'Method not allowed' });
+    return res.status(405).json({ error: 'Method not allowed' });
   } catch (err) {
-    console.error('API Error:', err);
-    res.status(500).json({ error: err.message });
+    return handleError(res, err);
   }
 }

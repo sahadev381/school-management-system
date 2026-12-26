@@ -1,35 +1,27 @@
 import supabase from './db-client.js';
+import { setCors, requireAuth, pick, badRequest, handleError } from './_auth.js';
+
+const FIELDS = ['student_id', 'student_name', 'class_name', 'bill_no', 'month', 'total_amount', 'paid_amount', 'status', 'due_date', 'scholarship_discount'];
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(204).end();
-
+  if (setCors(req, res)) return;
+  if (!(await requireAuth(req, res))) return;
   try {
     if (req.method === 'GET') {
-      const { data, error } = await supabase
-        .from('fees')
-        .select('*')
-        .order('id', { ascending: true });
+      const { data, error } = await supabase.from('fees').select('*').order('id', { ascending: true });
       if (error) throw error;
       return res.status(200).json(data || []);
     }
-
     if (req.method === 'POST') {
-      const feeData = req.body;
-      const { data, error } = await supabase
-        .from('fees')
-        .insert(feeData)
-        .select()
-        .single();
+      const feeData = pick(req.body, FIELDS);
+      if (!feeData.student_id) return badRequest(res, 'student_id is required');
+      if (feeData.total_amount === undefined || Number(feeData.total_amount) < 0) return badRequest(res, 'total_amount must be >= 0');
+      const { data, error } = await supabase.from('fees').insert(feeData).select().single();
       if (error) throw error;
       return res.status(201).json(data);
     }
-
-    res.status(405).json({ error: 'Method not allowed' });
+    return res.status(405).json({ error: 'Method not allowed' });
   } catch (err) {
-    console.error('API Error:', err);
-    res.status(500).json({ error: err.message });
+    return handleError(res, err);
   }
 }

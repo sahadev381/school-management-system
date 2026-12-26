@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { QrCode, Camera, CheckCircle, Clock, AlertCircle, Database, Calendar } from 'lucide-react';
 import { Student } from '../../types';
+import { apiGet, apiPost } from '../../lib/api';
 
 export const AttendanceManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -19,9 +20,8 @@ export const AttendanceManagement: React.FC = () => {
 
   const fetchStudents = async () => {
     try {
-      const res = await fetch('/api/students');
-      if (res.ok) {
-        const data = await res.json();
+      const data = await apiGet<Student[]>('/api/students');
+      if (Array.isArray(data)) {
         setStudents(data);
         const initAtt: Record<string, 'present' | 'absent' | 'late' | 'leave'> = {};
         data.forEach((s: Student) => {
@@ -51,11 +51,7 @@ export const AttendanceManagement: React.FC = () => {
         period: 'Morning'
       }));
 
-      await fetch('/api/attendance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ records })
-      });
+      await apiPost('/api/attendance', { records });
 
       alert('Attendance saved successfully to Supabase DB!');
     } catch (err) {

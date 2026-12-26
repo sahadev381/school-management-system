@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Plus, Filter, UserCheck, ShieldCheck, Edit, Trash2, Database, AlertCircle } from 'lucide-react';
 import { Student, AdmissionApplication } from '../../types';
+import { apiGet, apiPost, apiDelete } from '../../lib/api';
 
 export const StudentManagement: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -28,11 +29,8 @@ export const StudentManagement: React.FC = () => {
 
   const fetchStudents = async () => {
     try {
-      const res = await fetch('/api/students');
-      if (res.ok) {
-        const data = await res.json();
-        setStudents(data);
-      }
+      const data = await apiGet<Student[]>('/api/students');
+      setStudents(Array.isArray(data) ? data : []);
     } catch (err) {
       console.log('Using local fallback for students:', err);
     } finally {
@@ -42,11 +40,8 @@ export const StudentManagement: React.FC = () => {
 
   const fetchAdmissions = async () => {
     try {
-      const res = await fetch('/api/admissions');
-      if (res.ok) {
-        const data = await res.json();
-        setAdmissions(data);
-      }
+      const data = await apiGet<AdmissionApplication[]>('/api/admissions');
+      setAdmissions(Array.isArray(data) ? data : []);
     } catch (err) {
       console.log('Using local fallback for admissions:', err);
     }
@@ -62,36 +57,26 @@ export const StudentManagement: React.FC = () => {
     if (!newStudent.name || !newStudent.roll_no) return;
 
     try {
-      const res = await fetch('/api/students', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...newStudent,
-          student_id: `STU${Math.floor(100 + Math.random() * 900)}`,
-          status: 'Active',
-          attendance_rate: 96.5,
-          section: 'A'
-        })
+      await apiPost('/api/students', {
+        ...newStudent,
+        student_id: `STU${Math.floor(100 + Math.random() * 900)}`,
+        status: 'Active',
+        attendance_rate: 96.5,
+        section: 'A'
       });
 
-      if (res.ok) {
-        fetchStudents();
-        setIsAddModalOpen(false);
-        setNewStudent({ name: '', class_name: '10-A', roll_no: '', guardian: '', phone: '', blood_group: 'O+', address: 'Kathmandu' });
-      }
+      fetchStudents();
+      setIsAddModalOpen(false);
+      setNewStudent({ name: '', class_name: '10-A', roll_no: '', guardian: '', phone: '', blood_group: 'O+', address: 'Kathmandu' });
     } catch (err) {
-      alert('Error adding student to database');
+      alert(`Error adding student: ${err instanceof Error ? err.message : 'unknown error'}`);
     }
   };
 
   const handleDeleteStudent = async (id: string) => {
     if (!confirm('Are you sure you want to delete this student record?')) return;
     try {
-      await fetch('/api/students', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id })
-      });
+      await apiDelete('/api/students', { id });
       fetchStudents();
     } catch (err) {
       alert('Failed to delete student record');
