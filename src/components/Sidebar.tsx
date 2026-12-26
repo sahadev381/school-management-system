@@ -1,165 +1,12 @@
 import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Users,
-  CalendarCheck,
-  BookOpen,
-  UserCheck,
-  DollarSign,
-  Building,
-  MessageSquare,
-  FileText,
-  Settings,
-  ChevronRight,
-  Globe,
-  Palette,
-  Sparkles,
-  QrCode,
-  Shield,
-  Layers,
-  GraduationCap
-} from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { NAV_CATEGORIES } from '../lib/navigation';
 
 interface SidebarProps {
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
 }
-
-export interface NavCategory {
-  id: string;
-  titleEn: string;
-  titleNp: string;
-  icon: React.ElementType;
-  items: {
-    route: string;
-    labelEn: string;
-    labelNp: string;
-    subTab?: string;
-    featureCount?: number;
-    badge?: string;
-  }[];
-}
-
-export const navCategories: NavCategory[] = [
-  {
-    id: 'dashboard',
-    titleEn: 'Dashboard',
-    titleNp: 'ड्यासबोर्ड',
-    icon: LayoutDashboard,
-    items: [
-      { route: '/dashboard', labelEn: 'Admin Dashboard', labelNp: 'एडमिन ड्यासबोर्ड', featureCount: 1 }
-    ]
-  },
-  {
-    id: 'students',
-    titleEn: 'Student Management',
-    titleNp: 'विद्यार्थी व्यवस्थापन',
-    icon: Users,
-    items: [
-      { route: '/students', labelEn: 'Directory & Profiles', labelNp: 'दर्ता, प्रोफाइल र खोजी', subTab: 'directory', featureCount: 3 },
-      { route: '/students', labelEn: 'Admissions & Enrollment', labelNp: 'भर्ना व्यवस्थापन', subTab: 'admissions', featureCount: 1 },
-      { route: '/students', labelEn: 'Classes & Sections', labelNp: 'कक्षा र सेक्सन', subTab: 'classes', featureCount: 1 }
-    ]
-  },
-  {
-    id: 'attendance',
-    titleEn: 'Attendance & QR',
-    titleNp: 'हाजिरी तथा QR',
-    icon: CalendarCheck,
-    items: [
-      { route: '/attendance', labelEn: 'Student Register & QR', labelNp: 'विद्यार्थी हाजिरी र QR', subTab: 'daily', badge: 'QR Live', featureCount: 1 },
-      { route: '/attendance', labelEn: 'Teacher Attendance', labelNp: 'शिक्षक हाजिरी', subTab: 'teacher', featureCount: 1 },
-      { route: '/attendance', labelEn: 'Leave Management', labelNp: 'बिदा व्यवस्थापन र आवेदन', subTab: 'leaves', featureCount: 2 }
-    ]
-  },
-  {
-    id: 'academics',
-    titleEn: 'Academics & Learning',
-    titleNp: 'शैक्षिक तथा सिकाइ',
-    icon: BookOpen,
-    items: [
-      { route: '/academics', labelEn: 'Subjects & Timetables', labelNp: 'विषय र कक्षा-शिक्षक तालिका', subTab: 'setup', featureCount: 3 },
-      { route: '/academics', labelEn: 'Homework & Resources', labelNp: 'गृहकार्य र अध्ययन सामग्री', subTab: 'learning', featureCount: 2 }
-    ]
-  },
-  {
-    id: 'exams',
-    titleEn: 'Exams & Evaluation',
-    titleNp: 'परीक्षा तथा नतिजा',
-    icon: GraduationCap,
-    items: [
-      { route: '/exams', labelEn: 'Exams & Schedule', labelNp: 'अनलाइन र तालिका', subTab: 'schedule', featureCount: 2 },
-      { route: '/exams', labelEn: 'Marks & Results', labelNp: 'अंक प्रविष्टि र नतिजा', subTab: 'results', featureCount: 2 },
-      { route: '/exams', labelEn: 'Report Cards & Grading', labelNp: 'रिपोर्ट कार्ड र ग्रेडिङ', subTab: 'reportcards', featureCount: 2 }
-    ]
-  },
-  {
-    id: 'finance',
-    titleEn: 'Finance & Accounts',
-    titleNp: 'वित्त तथा लेखा',
-    icon: DollarSign,
-    items: [
-      { route: '/finance', labelEn: 'Fees, Billing & Dues', labelNp: 'शुल्क संरचना, रसिद र भुक्तानी', subTab: 'fees', featureCount: 4 },
-      { route: '/finance', labelEn: 'Scholarships & Accounts', labelNp: 'छात्रवृत्ति, आय-व्यय र तलब', subTab: 'accounts', featureCount: 3 }
-    ]
-  },
-  {
-    id: 'operations',
-    titleEn: 'School Operations',
-    titleNp: 'विद्यालय सञ्चालन',
-    icon: Building,
-    items: [
-      { route: '/operations', labelEn: 'Library Management', labelNp: 'पुस्तकालय र पुस्तक फिर्ता', subTab: 'library', featureCount: 2 },
-      { route: '/operations', labelEn: 'Transport & Routes', labelNp: 'यातायात र रुट', subTab: 'transport', featureCount: 1 },
-      { route: '/operations', labelEn: 'Hostel Management', labelNp: 'होस्टेल व्यवस्थापन', subTab: 'hostel', featureCount: 1 }
-    ]
-  },
-  {
-    id: 'communication',
-    titleEn: 'Portals & Messaging',
-    titleNp: 'पोर्टल तथा सञ्चार',
-    icon: MessageSquare,
-    items: [
-      { route: '/communication', labelEn: 'Notices, SMS & Messages', labelNp: 'सूचना, SMS र सन्देश', subTab: 'center', featureCount: 3 },
-      { route: '/communication', labelEn: 'Role Portals (Parent/Student/Teacher)', labelNp: 'अभिभावक, विद्यार्थी र शिक्षक पोर्टल', subTab: 'portals', featureCount: 3 },
-      { route: '/communication', labelEn: 'Events Calendar', labelNp: 'कार्यक्रम क्यालेन्डर', subTab: 'calendar', featureCount: 1 }
-    ]
-  },
-  {
-    id: 'records',
-    titleEn: 'Governance & Welfare',
-    titleNp: 'प्रशासन तथा विद्यार्थी हित',
-    icon: FileText,
-    items: [
-      { route: '/records', labelEn: 'Certificates & ID Cards', labelNp: 'प्रमाणपत्र र परिचयपत्र', subTab: 'docs', featureCount: 2 },
-      { route: '/records', labelEn: 'Document Vault', labelNp: 'कागजात र फाइलिङ', subTab: 'vault', featureCount: 1 },
-      { route: '/records', labelEn: 'Complaints, Discipline & Health', labelNp: 'गुनासो, अनुशासन र स्वास्थ्य', subTab: 'welfare', featureCount: 3 },
-      { route: '/records', labelEn: 'Reports & Export', labelNp: 'रिपोर्ट डाउनलोड र प्रिन्ट', subTab: 'exports', featureCount: 1 }
-    ]
-  },
-  {
-    id: 'system',
-    titleEn: 'Staff & System Data',
-    titleNp: 'कर्मचारी तथा सुरक्षा',
-    icon: Settings,
-    items: [
-      { route: '/system', labelEn: 'Teachers & Staff Profiles', labelNp: 'शिक्षक र कर्मचारी व्यवस्थापन', subTab: 'staff', featureCount: 3 },
-      { route: '/system', labelEn: 'Roles & Access Control', labelNp: 'भूमिका र पहुँच', subTab: 'roles', featureCount: 1 },
-      { route: '/system', labelEn: 'Data Backup & Restore', labelNp: 'डाटा ब्याकअप र पुनर्स्थापना', subTab: 'backup', featureCount: 1 }
-    ]
-  },
-  {
-    id: 'website',
-    titleEn: 'Public Site & Builder',
-    titleNp: 'वेबसाइट र भिजुअल बिल्डर',
-    icon: Globe,
-    items: [
-      { route: '/website', labelEn: 'Public School Website', labelNp: 'सार्वजनिक स्कुल वेबसाइट', badge: 'Public' },
-      { route: '/website-builder', labelEn: 'Visual Builder', labelNp: 'भिजुअल बिल्डर', badge: 'Live Builder' }
-    ]
-  }
-];
 
 export const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   const location = useLocation();
@@ -223,7 +70,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen })
             </span>
           </div>
 
-          {navCategories.map((cat) => {
+          {NAV_CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             const isOpen = expanded[cat.id];
             const isCatActive = cat.items.some(item => location.pathname === item.route);
@@ -282,6 +129,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen })
                             {item.badge && (
                               <span className="text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.2 rounded font-mono">
                                 {item.badge}
+                              </span>
+                            )}
+                            {item.status === 'demo' && (
+                              <span className="text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.2 rounded font-mono">
+                                Demo
                               </span>
                             )}
                           </div>

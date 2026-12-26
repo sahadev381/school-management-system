@@ -19,23 +19,47 @@ import { apiGet } from '../lib/api';
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({
-    totalStudents: 148,
-    attendanceToday: 94.6,
-    activeTeachers: 24,
-    pendingFees: 48500,
-    onlineAdmissions: 12
-  });
+  // All figures are derived from live API data; null = not loaded / no data.
+  const [stats, setStats] = useState<{
+    totalStudents: number | null;
+    attendanceToday: number | null;
+    activeTeachers: number | null;
+    pendingFees: number | null;
+    pendingCount: number | null;
+    onlineAdmissions: number | null;
+  }>({ totalStudents: null, attendanceToday: null, activeTeachers: null, pendingFees: null, pendingCount: null, onlineAdmissions: null });
+  const [recentAdmissions, setRecentAdmissions] = useState<{ applicant_name: string; grade_applying: string; submitted_date?: string }[]>([]);
 
   useEffect(() => {
-    apiGet<unknown[]>('/api/students')
-      .then(data => {
-        if (Array.isArray(data) && data.length > 0) {
-          setStats(prev => ({ ...prev, totalStudents: data.length }));
+    const today = new Date().toISOString().split('T')[0];
+    Promise.allSettled([
+      apiGet<unknown[]>('/api/students'),
+      apiGet<unknown[]>('/api/teachers'),
+      apiGet<{ total_amount: number; paid_amount: number; status: string }[]>('/api/fees'),
+      apiGet<{ applicant_name: string; grade_applying: string; submitted_date?: string }[]>('/api/admissions'),
+      apiGet<{ status: string }[]>(`/api/attendance?date=${today}`),
+    ]).then(([students, teachers, fees, admissions, attendance]) => {
+      setStats(prev => {
+        const next = { ...prev };
+        if (students.status === 'fulfilled' && Array.isArray(students.value)) next.totalStudents = students.value.length;
+        if (teachers.status === 'fulfilled' && Array.isArray(teachers.value)) next.activeTeachers = teachers.value.length;
+        if (fees.status === 'fulfilled' && Array.isArray(fees.value)) {
+          const pending = fees.value.filter(f => f.status !== 'Paid');
+          next.pendingCount = pending.length;
+          next.pendingFees = pending.reduce((sum, f) => sum + Math.max(0, (Number(f.total_amount) || 0) - (Number(f.paid_amount) || 0)), 0);
         }
-      })
-      .catch(err => console.log('DB fetch fallback ready:', err))
-      .finally(() => setLoading(false));
+        if (admissions.status === 'fulfilled' && Array.isArray(admissions.value)) {
+          next.onlineAdmissions = admissions.value.length;
+          setRecentAdmissions([...admissions.value].slice(-3).reverse());
+        }
+        if (attendance.status === 'fulfilled' && Array.isArray(attendance.value) && attendance.value.length > 0) {
+          const marked = attendance.value.filter(a => a.status !== 'leave').length;
+          const present = attendance.value.filter(a => a.status === 'present' || a.status === 'late').length;
+          next.attendanceToday = marked ? Math.round((present / marked) * 1000) / 10 : null;
+        }
+        return next;
+      });
+    }).finally(() => setLoading(false));
   }, []);
 
   return (
@@ -64,8 +88,8 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div>
             <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Students</div>
-            <div className="text-2xl font-black text-slate-900">{stats.totalStudents}</div>
-            <div className="text-[10px] text-emerald-600 font-semibold">+12 this term</div>
+            <div className="text-2xl font-black text-slate-900">{loading ? '—' : stats.totalStudents ?? '—'}</div>
+            <div className="text-[10px] text-emerald-600 font-semibold">Enrolled students</div>
           </div>
         </div>
 
@@ -75,8 +99,8 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div>
             <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Attendance</div>
-            <div className="text-2xl font-black text-slate-900">{stats.attendanceToday}%</div>
-            <div className="text-[10px] text-teal-600 font-semibold">Today's Rate</div>
+            <div className="text-2xl font-black text-slate-900">{stats.attendanceToday !== null ? `${stats.attendanceToday}%` : '—'}</div>
+            <div className="text-[10px] text-teal-600 font-semibold">{stats.attendanceToday !== null ? "Today's Rate" : 'No records today'}</div>
           </div>
         </div>
 
@@ -86,8 +110,8 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div>
             <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Teachers</div>
-            <div className="text-2xl font-black text-slate-900">{stats.activeTeachers}</div>
-            <div className="text-[10px] text-indigo-600 font-semibold">Active Staff</div>
+            <div className="text-2xl font-black text-slate-900">{loading ? '—' : stats.activeTeachers ?? '—'}</div>
+            <div className="text-[10px] text-indigo-600 font-semibold">Staff profiles</div>
           </div>
         </div>
 
@@ -97,8 +121,8 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div>
             <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Pending Dues</div>
-            <div className="text-xl font-black text-amber-700">Rs. {stats.pendingFees.toLocaleString()}</div>
-            <div className="text-[10px] text-amber-600 font-semibold">14 Defaulters</div>
+            <div className="text-xl font-black text-amber-700">Rs. {(stats.pendingFees ?? 0).toLocaleString()}</div>
+            <div className="text-[10px] text-amber-600 font-semibold">{loading ? 'Loading…' : `${stats.pendingCount ?? 0} pending bills`}</div>
           </div>
         </div>
 
@@ -108,8 +132,8 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div>
             <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Online Admissions</div>
-            <div className="text-2xl font-black text-slate-900">{stats.onlineAdmissions}</div>
-            <div className="text-[10px] text-purple-600 font-semibold">New Applications</div>
+            <div className="text-2xl font-black text-slate-900">{loading ? '—' : stats.onlineAdmissions ?? '—'}</div>
+            <div className="text-[10px] text-purple-600 font-semibold">Total applications</div>
           </div>
         </div>
       </div>
@@ -172,39 +196,27 @@ export const DashboardPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-extrabold text-slate-900">System Activity & Live Logs</h3>
+            <h3 className="text-sm font-extrabold text-slate-900">Latest Admission Applications</h3>
             <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">
-              Supabase Connected
+              Live from /api/admissions
             </span>
           </div>
 
           <div className="space-y-3 text-xs">
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100 flex items-start gap-3">
-              <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0"></div>
-              <div>
-                <p className="font-bold text-slate-800">QR Attendance system initialized</p>
-                <p className="text-slate-500 text-[11px]">Class 10-A attendance register updated with live scan records</p>
-                <span className="text-[10px] text-slate-400">10 mins ago</span>
+            {recentAdmissions.length === 0 ? (
+              <p className="p-3 rounded-lg bg-slate-50 border border-slate-100 text-slate-500">
+                {loading ? 'Loading…' : 'No admission applications yet.'}
+              </p>
+            ) : recentAdmissions.map((a, i) => (
+              <div key={i} className="p-3 rounded-lg bg-slate-50 border border-slate-100 flex items-start gap-3">
+                <div className="w-2 h-2 rounded-full bg-indigo-500 mt-1.5 flex-shrink-0"></div>
+                <div>
+                  <p className="font-bold text-slate-800">Online Admission Application received</p>
+                  <p className="text-slate-500 text-[11px]">Applicant {a.applicant_name} applied for {a.grade_applying}</p>
+                  {a.submitted_date && <span className="text-[10px] text-slate-400">{a.submitted_date}</span>}
+                </div>
               </div>
-            </div>
-
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100 flex items-start gap-3">
-              <div className="w-2 h-2 rounded-full bg-indigo-500 mt-1.5 flex-shrink-0"></div>
-              <div>
-                <p className="font-bold text-slate-800">Online Admission Application received</p>
-                <p className="text-slate-500 text-[11px]">Applicant Rohan Tamang applied for Grade 8-A</p>
-                <span className="text-[10px] text-slate-400">45 mins ago</span>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100 flex items-start gap-3">
-              <div className="w-2 h-2 rounded-full bg-amber-500 mt-1.5 flex-shrink-0"></div>
-              <div>
-                <p className="font-bold text-slate-800">Fee Bill #INV-2081-08 generated</p>
-                <p className="text-slate-500 text-[11px]">Rs. 4,500 bill generated for Emma Wilson</p>
-                <span className="text-[10px] text-slate-400">2 hours ago</span>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 

@@ -5,7 +5,9 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
+import { DemoBanner } from './components/DemoBanner';
 import { handleGoogleRedirect } from './lib/googleAuth';
+import { breadcrumbFor, navItemFor } from './lib/navigation';
 
 // Pages
 import { AuthPage } from './pages/AuthPage';
@@ -42,42 +44,12 @@ function MainLayout({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Compute breadcrumb info
+  // Breadcrumb + demo labelling both come from the single navigation
+  // module (src/lib/navigation.ts) so they can never drift apart.
   const path = location.pathname;
-  let groupName = 'Dashboard';
-  let currentName = 'Admin Executive Dashboard';
-
-  if (path.includes('students')) {
-    groupName = 'Student Management';
-    currentName = 'Directory, Profiles & Admissions';
-  } else if (path.includes('attendance')) {
-    groupName = 'Attendance & QR';
-    currentName = 'Student Register & Camera QR Scanner';
-  } else if (path.includes('academics')) {
-    groupName = 'Academics';
-    currentName = 'Subjects & Timetables';
-  } else if (path.includes('exams')) {
-    groupName = 'Exams';
-    currentName = 'Exams, Results & Grading';
-  } else if (path.includes('finance')) {
-    groupName = 'Finance';
-    currentName = 'Fees, Receipts & Dues';
-  } else if (path.includes('operations')) {
-    groupName = 'Operations';
-    currentName = 'Library, Transport & Hostel';
-  } else if (path.includes('communication')) {
-    groupName = 'Portals';
-    currentName = 'Notices & Role Portals';
-  } else if (path.includes('records')) {
-    groupName = 'Governance';
-    currentName = 'ID Cards & Certificates';
-  } else if (path.includes('system')) {
-    groupName = 'Staff & System';
-    currentName = 'Teacher Profiles & Data Backup';
-  } else if (path.includes('website-builder')) {
-    groupName = 'Website Builder';
-    currentName = 'Visual School Website Builder';
-  }
+  const { group: groupName, current: currentName } = breadcrumbFor(path);
+  const tab = new URLSearchParams(location.search).get('tab');
+  const navStatus = navItemFor(path, tab)?.status;
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col font-sans text-slate-800 antialiased">
@@ -93,6 +65,7 @@ function MainLayout({ children }: { children: React.ReactNode }) {
         />
 
         <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
+          {navStatus && navStatus !== 'real' && <DemoBanner status={navStatus} />}
           {children}
         </main>
 

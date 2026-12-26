@@ -3,31 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { Layout, Save, CheckCircle, Eye, RefreshCw, Database, Palette, Image as ImageIcon } from 'lucide-react';
 import { WebsiteConfig } from '../../types';
 import { apiGet, apiPost } from '../../lib/api';
+import { DEFAULT_WEBSITE_CONFIG } from '../../lib/websiteDefaults';
 
 export const VisualWebsiteBuilder: React.FC = () => {
   const navigate = useNavigate();
-  const [config, setConfig] = useState<WebsiteConfig>({
-    school_name: 'नेपाल स्मार्ट एकेडेमी',
-    tagline: 'Nepal Digital Smart Academy — Excellence in Modern Education',
-    primary_color: '#059669',
-    hero_title: 'Inspiring Future Leaders with Quality Education & Technology',
-    hero_subtitle: 'A premier educational institution in Nepal empowering students through science, innovation, bilingual curriculum and holistic development.',
-    hero_bg_image: 'https://images.pexels.com/photos/256455/pexels-photo-256455.jpeg',
-    principal_name: 'Principal Davidson',
-    principal_message: 'Welcome to Nepal Smart Academy! We nurture academic excellence, digital literacy, strong moral values, and creative thinking in every child.',
-    principal_photo: 'https://images.pexels.com/photos/3184328/pexels-photo-3184328.jpeg',
-    features: [
-      { title: 'Digital Classrooms & Labs', desc: 'Interactive smart boards, high-speed computer labs & practical science kits.', icon: 'laptop' },
-      { title: 'Smart QR Attendance', desc: 'Automated instant parent notification and real-time attendance verification.', icon: 'qr' },
-      { title: 'Holistic Sports & Arts', desc: 'Football grounds, basketball courts, martial arts, music & dance academies.', icon: 'sports' }
-    ],
-    gallery: [],
-    contact_phone: '+977-1-4234567 / 9841234567',
-    contact_email: 'info@nepalsmartacademy.edu.np',
-    address: 'Kathmandu, Bagmati Province, Nepal',
-    announcement_banner: '📢 Online Admissions Open for Academic Year 2081-82! Apply online today.',
-    show_admission_cta: true
-  });
+  const [config, setConfig] = useState<WebsiteConfig>(DEFAULT_WEBSITE_CONFIG);
 
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);

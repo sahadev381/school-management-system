@@ -103,13 +103,3 @@ export interface WebsiteConfig {
   show_admission_cta: boolean;
 }
 
-export interface FeatureItem {
-  id: number;
-  nameEn: string;
-  nameNp: string;
-  category: string;
-  route: string;
-  subTab?: string;
-  backendSupported: boolean;
-  desc: string;
-}
